@@ -1,0 +1,59 @@
+<div class="task-form-container">
+  <h2 mat-dialog-title>
+    {{ isEditMode ? 'Edit Task' : 'Create New Task' }}
+  </h2>
+
+  <mat-dialog-content>
+    <form [formGroup]="taskForm" (ngSubmit)="onSubmit()" class="task-form">
+      <mat-form-field appearance="outline" class="full-width">
+        <mat-label>Title</mat-label>
+        <input matInput 
+               formControlName="title" 
+               placeholder="Enter task title"
+               maxlength="200">
+        <mat-hint align="end">{{ taskForm.get('title')?.value?.length || 0 }}/200</mat-hint>
+        <mat-error *ngIf="getFieldError('title')">
+          {{ getFieldError('title') }}
+        </mat-error>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="full-width">
+        <mat-label>Description</mat-label>
+        <textarea matInput 
+                  formControlName="description" 
+                  placeholder="Enter task description (optional)"
+                  rows="4"
+                  maxlength="1000"></textarea>
+        <mat-hint align="end">{{ taskForm.get('description')?.value?.length || 0 }}/1000</mat-hint>
+        <mat-error *ngIf="getFieldError('description')">
+          {{ getFieldError('description') }}
+        </mat-error>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="full-width">
+        <mat-label>Status</mat-label>
+        <mat-select formControlName="status">
+          <mat-option *ngFor="let status of taskStatuses" [value]="status">
+            {{ getStatusDisplayName(status) }}
+          </mat-option>
+        </mat-select>
+        <mat-error *ngIf="getFieldError('status')">
+          {{ getFieldError('status') }}
+        </mat-error>
+      </mat-form-field>
+    </form>
+  </mat-dialog-content>
+
+  <mat-dialog-actions align="end">
+    <button mat-button (click)="onCancel()" [disabled]="isLoading">
+      Cancel
+    </button>
+    <button mat-raised-button 
+            color="primary" 
+            (click)="onSubmit()" 
+            [disabled]="isLoading || taskForm.invalid">
+      <mat-spinner *ngIf="isLoading" diameter="20" class="button-spinner"></mat-spinner>
+      <span *ngIf="!isLoading">{{ isEditMode ? 'Update' : 'Create' }}</span>
+    </button>
+  </mat-dialog-actions>
+</div>

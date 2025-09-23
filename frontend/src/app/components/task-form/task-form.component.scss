@@ -1,0 +1,67 @@
+.task-form-container {
+  padding: 0;
+}
+
+.task-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.full-width {
+  width: 100%;
+}
+
+.button-spinner {
+  margin-right: 8px;
+}
+
+mat-dialog-title {
+  color: #333;
+  font-size: 24px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+
+mat-dialog-content {
+  padding: 0 24px;
+}
+
+mat-dialog-actions {
+  padding: 16px 24px;
+  margin: 0;
+}
+
+mat-form-field {
+  margin-bottom: 8px;
+}
+
+mat-hint {
+  font-size: 12px;
+}
+
+mat-error {
+  font-size: 12px;
+}
+
+textarea {
+  resize: vertical;
+  min-height: 80px;
+}
+
+@media (max-width: 480px) {
+  mat-dialog-content {
+    padding: 0 16px;
+  }
+  
+  mat-dialog-actions {
+    padding: 16px;
+    flex-direction: column-reverse;
+    gap: 8px;
+  }
+  
+  mat-dialog-actions button {
+    width: 100%;
+  }
+}

@@ -1,0 +1,78 @@
+version: '3.8'
+
+services:
+  # MySQL Database
+  db:
+    image: mysql:8.0
+    container_name: tasky_db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-root_password}
+      MYSQL_DATABASE: ${DB_NAME:-tasky_db}
+      MYSQL_USER: ${DB_USERNAME:-tasky_user}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-tasky_password}
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./backend/src/main/resources/sql:/docker-entrypoint-initdb.d
+    networks:
+      - tasky_network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      timeout: 20s
+      retries: 10
+
+  # Spring Boot Backend
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: tasky_backend
+    restart: unless-stopped
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_NAME: ${DB_NAME:-tasky_db}
+      DB_USERNAME: ${DB_USERNAME:-tasky_user}
+      DB_PASSWORD: ${DB_PASSWORD:-tasky_password}
+      JWT_SECRET: ${JWT_SECRET:-mySecretKey123456789012345678901234567890}
+    ports:
+      - "8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - tasky_network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/api/auth/validate"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+  # Angular Frontend
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: tasky_frontend
+    restart: unless-stopped
+    environment:
+      API_URL: http://localhost:8080/api
+    ports:
+      - "4200:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - tasky_network
+
+volumes:
+  mysql_data:
+    driver: local
+
+networks:
+  tasky_network:
+    driver: bridge

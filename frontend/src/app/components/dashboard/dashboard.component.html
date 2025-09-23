@@ -1,0 +1,155 @@
+<div class="dashboard-container">
+  <!-- Header -->
+  <div class="dashboard-header">
+    <div class="header-content">
+      <h1>Task Dashboard</h1>
+      <div class="user-info">
+        <span>Welcome, {{ currentUser?.username }}!</span>
+        <button mat-button (click)="authService.logout()" class="logout-button">
+          <mat-icon>logout</mat-icon>
+          Logout
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Statistics Cards -->
+  <div class="statistics-section">
+    <mat-card class="stat-card">
+      <mat-card-content>
+        <div class="stat-content">
+          <mat-icon class="stat-icon">assignment</mat-icon>
+          <div class="stat-info">
+            <div class="stat-number">{{ statistics['PENDING'] || 0 }}</div>
+            <div class="stat-label">Pending</div>
+          </div>
+        </div>
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card class="stat-card">
+      <mat-card-content>
+        <div class="stat-content">
+          <mat-icon class="stat-icon">play_circle</mat-icon>
+          <div class="stat-info">
+            <div class="stat-number">{{ statistics['IN_PROGRESS'] || 0 }}</div>
+            <div class="stat-label">In Progress</div>
+          </div>
+        </div>
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card class="stat-card">
+      <mat-card-content>
+        <div class="stat-content">
+          <mat-icon class="stat-icon">check_circle</mat-icon>
+          <div class="stat-info">
+            <div class="stat-number">{{ statistics['COMPLETED'] || 0 }}</div>
+            <div class="stat-label">Completed</div>
+          </div>
+        </div>
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card class="stat-card">
+      <mat-card-content>
+        <div class="stat-content">
+          <mat-icon class="stat-icon">cancel</mat-icon>
+          <div class="stat-info">
+            <div class="stat-number">{{ statistics['CANCELLED'] || 0 }}</div>
+            <div class="stat-label">Cancelled</div>
+          </div>
+        </div>
+      </mat-card-content>
+    </mat-card>
+  </div>
+
+  <!-- Controls Section -->
+  <div class="controls-section">
+    <div class="filter-controls">
+      <mat-form-field appearance="outline" class="status-filter">
+        <mat-label>Filter by Status</mat-label>
+        <mat-select [(value)]="selectedStatus" (selectionChange)="onStatusFilterChange($event.value)">
+          <mat-option value="ALL">All Tasks</mat-option>
+          <mat-option value="PENDING">Pending</mat-option>
+          <mat-option value="IN_PROGRESS">In Progress</mat-option>
+          <mat-option value="COMPLETED">Completed</mat-option>
+          <mat-option value="CANCELLED">Cancelled</mat-option>
+        </mat-select>
+      </mat-form-field>
+    </div>
+
+    <button mat-raised-button color="primary" (click)="openCreateTaskDialog()" class="create-button">
+      <mat-icon>add</mat-icon>
+      Create New Task
+    </button>
+  </div>
+
+  <!-- Tasks Section -->
+  <div class="tasks-section">
+    <mat-card class="tasks-card">
+      <mat-card-header>
+        <mat-card-title>Tasks ({{ filteredTasks.length }})</mat-card-title>
+      </mat-card-header>
+      
+      <mat-card-content>
+        <div *ngIf="isLoading" class="loading-container">
+          <mat-spinner></mat-spinner>
+          <p>Loading tasks...</p>
+        </div>
+
+        <div *ngIf="!isLoading && filteredTasks.length === 0" class="empty-state">
+          <mat-icon class="empty-icon">assignment</mat-icon>
+          <h3>No tasks found</h3>
+          <p *ngIf="selectedStatus === 'ALL'">You don't have any tasks yet. Create your first task to get started!</p>
+          <p *ngIf="selectedStatus !== 'ALL'">No tasks found with the selected status.</p>
+          <button *ngIf="selectedStatus === 'ALL'" mat-raised-button color="primary" (click)="openCreateTaskDialog()">
+            Create Your First Task
+          </button>
+        </div>
+
+        <div *ngIf="!isLoading && filteredTasks.length > 0" class="tasks-list">
+          <mat-card *ngFor="let task of filteredTasks" class="task-card">
+            <mat-card-content>
+              <div class="task-header">
+                <h3 class="task-title">{{ task.title }}</h3>
+                <div class="task-actions">
+                  <mat-form-field appearance="outline" class="status-select">
+                    <mat-select [value]="task.status" (selectionChange)="updateTaskStatus(task, $event.value)">
+                      <mat-option value="PENDING">Pending</mat-option>
+                      <mat-option value="IN_PROGRESS">In Progress</mat-option>
+                      <mat-option value="COMPLETED">Completed</mat-option>
+                      <mat-option value="CANCELLED">Cancelled</mat-option>
+                    </mat-select>
+                  </mat-form-field>
+                  
+                  <button mat-icon-button (click)="openEditTaskDialog(task)" class="action-button">
+                    <mat-icon>edit</mat-icon>
+                  </button>
+                  
+                  <button mat-icon-button (click)="deleteTask(task)" class="action-button delete-button">
+                    <mat-icon>delete</mat-icon>
+                  </button>
+                </div>
+              </div>
+              
+              <p class="task-description" *ngIf="task.description">{{ task.description }}</p>
+              
+              <div class="task-footer">
+                <div class="task-meta">
+                  <span class="task-status" [ngClass]="getStatusColorClass(task.status)">
+                    {{ getStatusDisplayName(task.status) }}
+                  </span>
+                  <span class="task-date">Created: {{ formatDate(task.createdAt) }}</span>
+                  <span class="task-date" *ngIf="task.updatedAt !== task.createdAt">
+                    Updated: {{ formatDate(task.updatedAt) }}
+                  </span>
+                </div>
+              </div>
+            </mat-card-content>
+          </mat-card>
+        </div>
+      </mat-card-content>
+    </mat-card>
+  </div>
+</div>

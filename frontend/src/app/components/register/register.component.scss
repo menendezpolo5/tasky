@@ -1,0 +1,97 @@
+.register-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  padding: 20px;
+}
+
+.register-card {
+  width: 100%;
+  max-width: 400px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+  border-radius: 16px;
+  backdrop-filter: blur(10px);
+  background: rgba(255, 255, 255, 0.95);
+}
+
+.register-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 20px;
+}
+
+.full-width {
+  width: 100%;
+}
+
+.register-button {
+  height: 48px;
+  font-size: 16px;
+  font-weight: 500;
+  margin-top: 8px;
+  position: relative;
+}
+
+.button-spinner {
+  margin-right: 8px;
+}
+
+.card-actions {
+  display: flex;
+  justify-content: center;
+  padding: 16px;
+}
+
+.login-link {
+  text-align: center;
+  margin: 0;
+  color: #666;
+}
+
+.link {
+  color: #3f51b5;
+  cursor: pointer;
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.link:hover {
+  text-decoration: underline;
+}
+
+mat-card-header {
+  text-align: center;
+  margin-bottom: 20px;
+}
+
+mat-card-title {
+  color: #333;
+  font-size: 24px;
+  font-weight: 600;
+}
+
+mat-card-subtitle {
+  color: #666;
+  font-size: 14px;
+}
+
+mat-form-field {
+  margin-bottom: 8px;
+}
+
+mat-error {
+  font-size: 12px;
+}
+
+@media (max-width: 480px) {
+  .register-container {
+    padding: 10px;
+  }
+  
+  .register-card {
+    max-width: 100%;
+  }
+}

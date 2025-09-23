@@ -1,0 +1,53 @@
+<div class="login-container">
+  <mat-card class="login-card">
+    <mat-card-header>
+      <mat-card-title>Welcome to Tasky Manager</mat-card-title>
+      <mat-card-subtitle>Please sign in to continue</mat-card-subtitle>
+    </mat-card-header>
+    
+    <mat-card-content>
+      <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" class="login-form">
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Username or Email</mat-label>
+          <input matInput 
+                 formControlName="usernameOrEmail" 
+                 placeholder="Enter your username or email"
+                 autocomplete="username">
+          <mat-icon matSuffix>person</mat-icon>
+          <mat-error *ngIf="getFieldError('usernameOrEmail')">
+            {{ getFieldError('usernameOrEmail') }}
+          </mat-error>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Password</mat-label>
+          <input matInput 
+                 type="password" 
+                 formControlName="password" 
+                 placeholder="Enter your password"
+                 autocomplete="current-password">
+          <mat-icon matSuffix>lock</mat-icon>
+          <mat-error *ngIf="getFieldError('password')">
+            {{ getFieldError('password') }}
+          </mat-error>
+        </mat-form-field>
+
+        <button mat-raised-button 
+                color="primary" 
+                type="submit" 
+                class="full-width login-button"
+                [disabled]="isLoading">
+          <mat-spinner *ngIf="isLoading" diameter="20" class="button-spinner"></mat-spinner>
+          <span *ngIf="!isLoading">Sign In</span>
+        </button>
+      </form>
+    </mat-card-content>
+    
+    <mat-card-actions class="card-actions">
+      <p class="register-link">
+        Don't have an account? 
+        <a (click)="goToRegister()" class="link">Sign up here</a>
+      </p>
+    </mat-card-actions>
+  </mat-card>
+</div>
