@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>UserService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">tasky-manager</a> &gt; <a href="index.source.html" class="el_package">com.tasky.service</a> &gt; <span class="el_source">UserService.java</span></div><h1>UserService.java</h1><pre class="source lang-java linenums">package com.tasky.service;
+
+import com.tasky.dto.UserRegistrationDto;
+import com.tasky.entity.User;
+import com.tasky.repository.UserRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.Optional;
+
+/**
+ * Service class for user-related operations
+ */
+@Service
+@Transactional
+<span class="fc" id="L23">public class UserService implements UserDetailsService {</span>
+    
+<span class="fc" id="L25">    private static final Logger logger = LoggerFactory.getLogger(UserService.class);</span>
+    
+    @Autowired
+    private UserRepository userRepository;
+    
+    @Autowired
+    private PasswordEncoder passwordEncoder;
+    
+    /**
+     * Load user by username for Spring Security
+     * @param username the username to load
+     * @return UserDetails object
+     * @throws UsernameNotFoundException if user not found
+     */
+    @Override
+    public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
+<span class="fc" id="L41">        logger.debug(&quot;Loading user by username: {}&quot;, username);</span>
+        
+<span class="fc" id="L43">        User user = userRepository.findByUsernameOrEmail(username, username)</span>
+<span class="fc" id="L44">                .orElseThrow(() -&gt; new UsernameNotFoundException(&quot;User not found with username or email: &quot; + username));</span>
+        
+<span class="fc" id="L46">        logger.debug(&quot;User loaded successfully: {}&quot;, user.getUsername());</span>
+<span class="fc" id="L47">        return user;</span>
+    }
+    
+    /**
+     * Register a new user
+     * @param registrationDto the registration data
+     * @return the created user
+     * @throws IllegalArgumentException if username or email already exists
+     */
+    public User registerUser(UserRegistrationDto registrationDto) {
+<span class="fc" id="L57">        logger.info(&quot;Registering new user: {}&quot;, registrationDto.getUsername());</span>
+        
+        // Check if username already exists
+<span class="fc bfc" id="L60" title="All 2 branches covered.">        if (userRepository.existsByUsername(registrationDto.getUsername())) {</span>
+<span class="fc" id="L61">            throw new IllegalArgumentException(&quot;Username is already taken!&quot;);</span>
+        }
+        
+        // Check if email already exists
+<span class="fc bfc" id="L65" title="All 2 branches covered.">        if (userRepository.existsByEmail(registrationDto.getEmail())) {</span>
+<span class="fc" id="L66">            throw new IllegalArgumentException(&quot;Email is already in use!&quot;);</span>
+        }
+        
+        // Create new user
+<span class="fc" id="L70">        User user = new User();</span>
+<span class="fc" id="L71">        user.setUsername(registrationDto.getUsername());</span>
+<span class="fc" id="L72">        user.setEmail(registrationDto.getEmail());</span>
+<span class="fc" id="L73">        user.setPassword(passwordEncoder.encode(registrationDto.getPassword()));</span>
+        
+<span class="fc" id="L75">        User savedUser = userRepository.save(user);</span>
+<span class="fc" id="L76">        logger.info(&quot;User registered successfully: {}&quot;, savedUser.getUsername());</span>
+        
+<span class="fc" id="L78">        return savedUser;</span>
+    }
+    
+    /**
+     * Find user by username
+     * @param username the username to search for
+     * @return Optional containing the user if found
+     */
+    public Optional&lt;User&gt; findByUsername(String username) {
+<span class="fc" id="L87">        logger.debug(&quot;Finding user by username: {}&quot;, username);</span>
+<span class="fc" id="L88">        return userRepository.findByUsername(username);</span>
+    }
+    
+    /**
+     * Find user by email
+     * @param email the email to search for
+     * @return Optional containing the user if found
+     */
+    public Optional&lt;User&gt; findByEmail(String email) {
+<span class="fc" id="L97">        logger.debug(&quot;Finding user by email: {}&quot;, email);</span>
+<span class="fc" id="L98">        return userRepository.findByEmail(email);</span>
+    }
+    
+    /**
+     * Find user by username or email
+     * @param usernameOrEmail the username or email to search for
+     * @return Optional containing the user if found
+     */
+    public Optional&lt;User&gt; findByUsernameOrEmail(String usernameOrEmail) {
+<span class="fc" id="L107">        logger.debug(&quot;Finding user by username or email: {}&quot;, usernameOrEmail);</span>
+<span class="fc" id="L108">        return userRepository.findByUsernameOrEmail(usernameOrEmail, usernameOrEmail);</span>
+    }
+    
+    /**
+     * Check if username exists
+     * @param username the username to check
+     * @return true if username exists, false otherwise
+     */
+    public boolean existsByUsername(String username) {
+<span class="fc" id="L117">        return userRepository.existsByUsername(username);</span>
+    }
+    
+    /**
+     * Check if email exists
+     * @param email the email to check
+     * @return true if email exists, false otherwise
+     */
+    public boolean existsByEmail(String email) {
+<span class="fc" id="L126">        return userRepository.existsByEmail(email);</span>
+    }
+    
+    /**
+     * Get user by ID
+     * @param id the user ID
+     * @return Optional containing the user if found
+     */
+    public Optional&lt;User&gt; findById(Long id) {
+<span class="fc" id="L135">        logger.debug(&quot;Finding user by ID: {}&quot;, id);</span>
+<span class="fc" id="L136">        return userRepository.findById(id);</span>
+    }
+    
+    /**
+     * Update user information
+     * @param user the user to update
+     * @return the updated user
+     */
+    public User updateUser(User user) {
+<span class="fc" id="L145">        logger.info(&quot;Updating user: {}&quot;, user.getUsername());</span>
+<span class="fc" id="L146">        return userRepository.save(user);</span>
+    }
+    
+    /**
+     * Delete user by ID
+     * @param id the user ID to delete
+     */
+    public void deleteUser(Long id) {
+<span class="fc" id="L154">        logger.info(&quot;Deleting user with ID: {}&quot;, id);</span>
+<span class="fc" id="L155">        userRepository.deleteById(id);</span>
+<span class="fc" id="L156">    }</span>
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.8.202204050719</span></div></body></html>

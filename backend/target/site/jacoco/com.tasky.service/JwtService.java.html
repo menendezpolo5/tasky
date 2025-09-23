@@ -1,0 +1,157 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>JwtService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">tasky-manager</a> &gt; <a href="index.source.html" class="el_package">com.tasky.service</a> &gt; <span class="el_source">JwtService.java</span></div><h1>JwtService.java</h1><pre class="source lang-java linenums">package com.tasky.service;
+
+import io.jsonwebtoken.*;
+import io.jsonwebtoken.security.Keys;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.stereotype.Service;
+
+import javax.crypto.SecretKey;
+import java.util.Date;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.function.Function;
+
+/**
+ * Service class for JWT token operations
+ */
+@Service
+<span class="fc" id="L21">public class JwtService {</span>
+    
+<span class="fc" id="L23">    private static final Logger logger = LoggerFactory.getLogger(JwtService.class);</span>
+    
+    @Value(&quot;${spring.security.jwt.secret}&quot;)
+    private String secret;
+    
+    @Value(&quot;${spring.security.jwt.expiration}&quot;)
+    private Long expiration;
+    
+    /**
+     * Extract username from JWT token
+     * @param token the JWT token
+     * @return username extracted from token
+     */
+    public String extractUsername(String token) {
+<span class="fc" id="L37">        return extractClaim(token, Claims::getSubject);</span>
+    }
+    
+    /**
+     * Extract expiration date from JWT token
+     * @param token the JWT token
+     * @return expiration date
+     */
+    public Date extractExpiration(String token) {
+<span class="fc" id="L46">        return extractClaim(token, Claims::getExpiration);</span>
+    }
+    
+    /**
+     * Extract a specific claim from JWT token
+     * @param token the JWT token
+     * @param claimsResolver function to extract the claim
+     * @return the extracted claim
+     */
+    public &lt;T&gt; T extractClaim(String token, Function&lt;Claims, T&gt; claimsResolver) {
+<span class="fc" id="L56">        final Claims claims = extractAllClaims(token);</span>
+<span class="fc" id="L57">        return claimsResolver.apply(claims);</span>
+    }
+    
+    /**
+     * Extract all claims from JWT token
+     * @param token the JWT token
+     * @return all claims
+     */
+    private Claims extractAllClaims(String token) {
+<span class="fc" id="L66">        return Jwts.parserBuilder()</span>
+<span class="fc" id="L67">                .setSigningKey(getSigningKey())</span>
+<span class="fc" id="L68">                .build()</span>
+<span class="fc" id="L69">                .parseClaimsJws(token)</span>
+<span class="fc" id="L70">                .getBody();</span>
+    }
+    
+    /**
+     * Check if JWT token is expired
+     * @param token the JWT token
+     * @return true if token is expired, false otherwise
+     */
+    private Boolean isTokenExpired(String token) {
+<span class="fc" id="L79">        return extractExpiration(token).before(new Date());</span>
+    }
+    
+    /**
+     * Generate JWT token for user
+     * @param userDetails the user details
+     * @return generated JWT token
+     */
+    public String generateToken(UserDetails userDetails) {
+<span class="fc" id="L88">        Map&lt;String, Object&gt; claims = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L89">        return createToken(claims, userDetails.getUsername());</span>
+    }
+    
+    /**
+     * Generate JWT token with custom claims
+     * @param extraClaims additional claims to include
+     * @param userDetails the user details
+     * @return generated JWT token
+     */
+    public String generateToken(Map&lt;String, Object&gt; extraClaims, UserDetails userDetails) {
+<span class="fc" id="L99">        return createToken(extraClaims, userDetails.getUsername());</span>
+    }
+    
+    /**
+     * Create JWT token with claims and subject
+     * @param claims the claims to include
+     * @param subject the subject (username)
+     * @return created JWT token
+     */
+    private String createToken(Map&lt;String, Object&gt; claims, String subject) {
+<span class="fc" id="L109">        return Jwts.builder()</span>
+<span class="fc" id="L110">                .setClaims(claims)</span>
+<span class="fc" id="L111">                .setSubject(subject)</span>
+<span class="fc" id="L112">                .setIssuedAt(new Date(System.currentTimeMillis()))</span>
+<span class="fc" id="L113">                .setExpiration(new Date(System.currentTimeMillis() + expiration))</span>
+<span class="fc" id="L114">                .signWith(getSigningKey(), SignatureAlgorithm.HS256)</span>
+<span class="fc" id="L115">                .compact();</span>
+    }
+    
+    /**
+     * Validate JWT token
+     * @param token the JWT token
+     * @param userDetails the user details to validate against
+     * @return true if token is valid, false otherwise
+     */
+    public Boolean validateToken(String token, UserDetails userDetails) {
+        try {
+<span class="fc" id="L126">            final String username = extractUsername(token);</span>
+<span class="pc bpc" id="L127" title="1 of 4 branches missed.">            return (username.equals(userDetails.getUsername()) &amp;&amp; !isTokenExpired(token));</span>
+<span class="fc" id="L128">        } catch (JwtException | IllegalArgumentException e) {</span>
+<span class="fc" id="L129">            logger.error(&quot;Invalid JWT token: {}&quot;, e.getMessage());</span>
+<span class="fc" id="L130">            return false;</span>
+        }
+    }
+    
+    /**
+     * Get signing key for JWT
+     * @return the signing key
+     */
+    private SecretKey getSigningKey() {
+<span class="fc" id="L139">        byte[] keyBytes = secret.getBytes();</span>
+<span class="fc" id="L140">        return Keys.hmacShaKeyFor(keyBytes);</span>
+    }
+    
+    /**
+     * Check if token can be refreshed
+     * @param token the JWT token
+     * @return true if token can be refreshed, false otherwise
+     */
+    public Boolean canTokenBeRefreshed(String token) {
+        try {
+<span class="pc bpc" id="L150" title="1 of 2 branches missed.">            return !isTokenExpired(token);</span>
+<span class="fc" id="L151">        } catch (JwtException | IllegalArgumentException e) {</span>
+<span class="fc" id="L152">            logger.error(&quot;Error checking token refresh capability: {}&quot;, e.getMessage());</span>
+<span class="fc" id="L153">            return false;</span>
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.8.202204050719</span></div></body></html>

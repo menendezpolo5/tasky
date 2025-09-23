@@ -1,0 +1,4 @@
+-------------------------------------------------------------------------------
+Test set: com.tasky.service.JwtServiceTest
+-------------------------------------------------------------------------------
+Tests run: 14, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.935 s -- in com.tasky.service.JwtServiceTest

@@ -16,10 +16,9 @@ export interface Task {
   title: string;
   description: string;
   status: TaskStatus;
-  createdAt: string;
-  updatedAt: string;
+  createdAt: Date;
+  updatedAt: Date;
   assignedUserId: number;
-  assignedUsername: string;
 }
 
 /**

@@ -12,7 +12,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
  */
 @TestConfiguration
 @Profile("test")
-public class TestConfiguration {
+public class TestConfig {
     
     /**
      * Test password encoder bean

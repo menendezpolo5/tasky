@@ -1,0 +1,16 @@
+/workspaces/tasky/backend/src/main/java/com/tasky/entity/Task.java
+/workspaces/tasky/backend/src/main/java/com/tasky/dto/TaskDto.java
+/workspaces/tasky/backend/src/main/java/com/tasky/service/UserService.java
+/workspaces/tasky/backend/src/main/java/com/tasky/entity/User.java
+/workspaces/tasky/backend/src/main/java/com/tasky/security/JwtAuthenticationFilter.java
+/workspaces/tasky/backend/src/main/java/com/tasky/controller/TaskController.java
+/workspaces/tasky/backend/src/main/java/com/tasky/service/JwtService.java
+/workspaces/tasky/backend/src/main/java/com/tasky/service/TaskService.java
+/workspaces/tasky/backend/src/main/java/com/tasky/dto/UserLoginDto.java
+/workspaces/tasky/backend/src/main/java/com/tasky/repository/UserRepository.java
+/workspaces/tasky/backend/src/main/java/com/tasky/controller/AuthController.java
+/workspaces/tasky/backend/src/main/java/com/tasky/repository/TaskRepository.java
+/workspaces/tasky/backend/src/main/java/com/tasky/security/SecurityConfig.java
+/workspaces/tasky/backend/src/main/java/com/tasky/dto/UserRegistrationDto.java
+/workspaces/tasky/backend/src/main/java/com/tasky/TaskyManagerApplication.java
+/workspaces/tasky/backend/src/main/java/com/tasky/dto/JwtResponseDto.java

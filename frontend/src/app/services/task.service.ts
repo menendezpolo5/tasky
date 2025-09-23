@@ -43,7 +43,7 @@ export class TaskService {
    * @param taskData Task form data
    * @returns Observable of created task
    */
-  createTask(taskData: TaskForm): Observable<Task> {
+  createTask(taskData: Partial<Task>): Observable<Task> {
     return this.http.post<Task>(`${this.API_URL}/tasks`, taskData)
       .pipe(
         catchError(this.handleError)
@@ -56,7 +56,7 @@ export class TaskService {
    * @param taskData Updated task form data
    * @returns Observable of updated task
    */
-  updateTask(id: number, taskData: TaskForm): Observable<Task> {
+  updateTask(id: number, taskData: Partial<Task>): Observable<Task> {
     return this.http.put<Task>(`${this.API_URL}/tasks/${id}`, taskData)
       .pipe(
         catchError(this.handleError)

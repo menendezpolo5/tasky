@@ -1,0 +1,12 @@
+/workspaces/tasky/backend/src/test/java/com/tasky/service/TaskServiceTest.java
+/workspaces/tasky/backend/src/test/java/com/tasky/repository/TaskRepositoryTest.java
+/workspaces/tasky/backend/src/test/java/com/tasky/controller/TaskControllerTest.java
+/workspaces/tasky/backend/src/test/java/com/tasky/TestConfig.java
+/workspaces/tasky/backend/src/test/java/com/tasky/service/UserServiceTest.java
+/workspaces/tasky/backend/src/test/java/com/tasky/service/JwtServiceTest.java
+/workspaces/tasky/backend/src/test/java/com/tasky/controller/TaskControllerIntegrationTest.java
+/workspaces/tasky/backend/src/test/java/com/tasky/BaseIntegrationTest.java
+/workspaces/tasky/backend/src/test/java/com/tasky/controller/AuthControllerIntegrationTest.java
+/workspaces/tasky/backend/src/test/java/com/tasky/TestDataFactory.java
+/workspaces/tasky/backend/src/test/java/com/tasky/repository/UserRepositoryTest.java
+/workspaces/tasky/backend/src/test/java/com/tasky/controller/AuthControllerTest.java

@@ -3,7 +3,7 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { BehaviorSubject, Observable, throwError } from 'rxjs';
 import { catchError, map, tap } from 'rxjs/operators';
 import { Router } from '@angular/router';
-import { User, UserRegistration, UserLogin, JwtResponse } from '../models/user.model';
+import { User, UserRegistrationDto, UserLoginDto, JwtResponseDto } from '../models/user.model';
 
 /**
  * Authentication service for handling user authentication
@@ -29,7 +29,7 @@ export class AuthService {
    * @param userData User registration data
    * @returns Observable of registration response
    */
-  register(userData: UserRegistration): Observable<any> {
+  register(userData: UserRegistrationDto): Observable<any> {
     return this.http.post(`${this.API_URL}/auth/register`, userData)
       .pipe(
         catchError(this.handleError)
@@ -41,8 +41,8 @@ export class AuthService {
    * @param loginData User login data
    * @returns Observable of JWT response
    */
-  login(loginData: UserLogin): Observable<JwtResponse> {
-    return this.http.post<JwtResponse>(`${this.API_URL}/auth/login`, loginData)
+  login(loginData: UserLoginDto): Observable<JwtResponseDto> {
+    return this.http.post<JwtResponseDto>(`${this.API_URL}/auth/login`, loginData)
       .pipe(
         tap(response => {
           this.storeAuthData(response);
@@ -72,6 +72,14 @@ export class AuthService {
   }
 
   /**
+   * Check if user is logged in (alias for isAuthenticated)
+   * @returns boolean indicating login status
+   */
+  isLoggedIn(): boolean {
+    return this.isAuthenticated();
+  }
+
+  /**
    * Get current user
    * @returns Current user or null
    */
@@ -91,7 +99,7 @@ export class AuthService {
    * Validate stored token
    * @returns Observable of validation result
    */
-  validateToken(): Observable<any> {
+  validateStoredToken(): Observable<any> {
     const token = this.getToken();
     if (!token) {
       return throwError(() => new Error('No token found'));
@@ -111,10 +119,39 @@ export class AuthService {
   }
 
   /**
+   * Validate a specific token
+   * @param token JWT token to validate
+   * @returns Observable of validation result
+   */
+  validateToken(token: string): Observable<any> {
+    return this.http.post(`${this.API_URL}/auth/validate`, { token })
+      .pipe(
+        catchError(this.handleError)
+      );
+  }
+
+  /**
+   * Set token in localStorage
+   * @param token JWT token
+   */
+  setToken(token: string): void {
+    localStorage.setItem('token', token);
+  }
+
+  /**
+   * Set current user in localStorage
+   * @param user User object
+   */
+  setCurrentUser(user: User): void {
+    localStorage.setItem('currentUser', JSON.stringify(user));
+    this.currentUserSubject.next(user);
+  }
+
+  /**
    * Store authentication data
    * @param response JWT response
    */
-  private storeAuthData(response: JwtResponse): void {
+  private storeAuthData(response: JwtResponseDto): void {
     localStorage.setItem('token', response.token);
     localStorage.setItem('user', JSON.stringify({
       id: response.id,
@@ -127,7 +164,7 @@ export class AuthService {
    * Set current user from JWT response
    * @param response JWT response
    */
-  private setCurrentUser(response: JwtResponse): void {
+  private setCurrentUser(response: JwtResponseDto): void {
     const user: User = {
       id: response.id,
       username: response.username,
@@ -166,7 +203,7 @@ export class AuthService {
       }
     } else if (token) {
       // Token exists but might be expired, validate it
-      this.validateToken().subscribe({
+      this.validateStoredToken().subscribe({
         error: () => this.logout()
       });
     }

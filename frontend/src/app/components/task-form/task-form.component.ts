@@ -1,9 +1,9 @@
-import { Component, Inject, OnInit } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
-import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
+import { Router, ActivatedRoute } from '@angular/router';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TaskService } from '../../services/task.service';
-import { Task, TaskForm, TaskStatus } from '../../models/task.model';
+import { Task, TaskStatus } from '../../models/task.model';
 
 /**
  * Task form component for creating and editing tasks
@@ -16,40 +16,63 @@ import { Task, TaskForm, TaskStatus } from '../../models/task.model';
 export class TaskFormComponent implements OnInit {
   taskForm: FormGroup;
   isEditMode = false;
+  taskId: number | null = null;
   isLoading = false;
-  taskStatuses = Object.values(TaskStatus);
+  errorMessage: string = '';
 
   constructor(
     private formBuilder: FormBuilder,
     private taskService: TaskService,
-    private dialogRef: MatDialogRef<TaskFormComponent>,
-    private snackBar: MatSnackBar,
-    @Inject(MAT_DIALOG_DATA) public data: { mode: 'create' | 'edit', task?: Task }
+    private router: Router,
+    private route: ActivatedRoute,
+    private snackBar: MatSnackBar
   ) {
-    this.isEditMode = data.mode === 'edit';
     this.taskForm = this.formBuilder.group({
-      title: ['', [Validators.required, Validators.maxLength(200)]],
+      title: ['', [Validators.required, Validators.minLength(3), Validators.maxLength(200)]],
       description: ['', [Validators.maxLength(1000)]],
       status: [TaskStatus.PENDING, [Validators.required]]
+    });
+
+    // Clear error message when form values change
+    this.taskForm.valueChanges.subscribe(() => {
+      this.errorMessage = '';
     });
   }
 
   ngOnInit(): void {
-    if (this.isEditMode && this.data.task) {
-      this.populateForm(this.data.task);
-    }
+    this.route.params.subscribe(params => {
+      if (params['id']) {
+        this.isEditMode = true;
+        this.taskId = +params['id'];
+        this.loadTask();
+      }
+    });
   }
 
   /**
-   * Populate form with existing task data
-   * @param task Task data
+   * Load task for editing
    */
-  private populateForm(task: Task): void {
-    this.taskForm.patchValue({
-      title: task.title,
-      description: task.description,
-      status: task.status
-    });
+  loadTask(): void {
+    if (this.taskId) {
+      this.taskService.getTaskById(this.taskId).subscribe({
+        next: (task) => {
+          this.taskForm.patchValue({
+            title: task.title,
+            description: task.description,
+            status: task.status
+          });
+        },
+        error: (error) => {
+          this.errorMessage = error.message || 'Task not found';
+          this.snackBar.open(this.errorMessage, 'Close', {
+            duration: 5000,
+            horizontalPosition: 'end',
+            verticalPosition: 'top'
+          });
+          this.router.navigate(['/dashboard']);
+        }
+      });
+    }
   }
 
   /**
@@ -59,16 +82,55 @@ export class TaskFormComponent implements OnInit {
     if (this.taskForm.valid) {
       this.isLoading = true;
       
-      const taskData: TaskForm = {
+      const taskData = {
         title: this.taskForm.value.title,
         description: this.taskForm.value.description,
-        status: this.taskForm.value.status
+        status: this.taskForm.value.status,
+        assignedUserId: 1 // TODO: Get from current user
       };
 
-      if (this.isEditMode && this.data.task) {
-        this.updateTask(this.data.task.id, taskData);
+      if (this.isEditMode && this.taskId) {
+        this.taskService.updateTask(this.taskId, taskData).subscribe({
+          next: (updatedTask) => {
+            this.isLoading = false;
+            this.snackBar.open('Task updated successfully!', 'Close', {
+              duration: 3000,
+              horizontalPosition: 'end',
+              verticalPosition: 'top'
+            });
+            this.router.navigate(['/dashboard']);
+          },
+          error: (error) => {
+            this.isLoading = false;
+            this.errorMessage = error.message || 'Failed to update task';
+            this.snackBar.open(this.errorMessage, 'Close', {
+              duration: 5000,
+              horizontalPosition: 'end',
+              verticalPosition: 'top'
+            });
+          }
+        });
       } else {
-        this.createTask(taskData);
+        this.taskService.createTask(taskData).subscribe({
+          next: (newTask) => {
+            this.isLoading = false;
+            this.snackBar.open('Task created successfully!', 'Close', {
+              duration: 3000,
+              horizontalPosition: 'end',
+              verticalPosition: 'top'
+            });
+            this.router.navigate(['/dashboard']);
+          },
+          error: (error) => {
+            this.isLoading = false;
+            this.errorMessage = error.message || 'Failed to create task';
+            this.snackBar.open(this.errorMessage, 'Close', {
+              duration: 5000,
+              horizontalPosition: 'end',
+              verticalPosition: 'top'
+            });
+          }
+        });
       }
     } else {
       this.markFormGroupTouched();
@@ -76,63 +138,24 @@ export class TaskFormComponent implements OnInit {
   }
 
   /**
-   * Create a new task
-   * @param taskData Task form data
+   * Cancel and navigate back to dashboard
    */
-  private createTask(taskData: TaskForm): void {
-    this.taskService.createTask(taskData).subscribe({
-      next: (task) => {
-        this.isLoading = false;
-        this.snackBar.open('Task created successfully!', 'Close', {
-          duration: 3000,
-          horizontalPosition: 'end',
-          verticalPosition: 'top'
-        });
-        this.dialogRef.close(true);
-      },
-      error: (error) => {
-        this.isLoading = false;
-        this.snackBar.open(error.message || 'Failed to create task', 'Close', {
-          duration: 5000,
-          horizontalPosition: 'end',
-          verticalPosition: 'top'
-        });
-      }
-    });
+  cancel(): void {
+    this.router.navigate(['/dashboard']);
   }
 
   /**
-   * Update an existing task
-   * @param taskId Task ID
-   * @param taskData Updated task form data
+   * Get form title based on mode
    */
-  private updateTask(taskId: number, taskData: TaskForm): void {
-    this.taskService.updateTask(taskId, taskData).subscribe({
-      next: (task) => {
-        this.isLoading = false;
-        this.snackBar.open('Task updated successfully!', 'Close', {
-          duration: 3000,
-          horizontalPosition: 'end',
-          verticalPosition: 'top'
-        });
-        this.dialogRef.close(true);
-      },
-      error: (error) => {
-        this.isLoading = false;
-        this.snackBar.open(error.message || 'Failed to update task', 'Close', {
-          duration: 5000,
-          horizontalPosition: 'end',
-          verticalPosition: 'top'
-        });
-      }
-    });
+  getFormTitle(): string {
+    return this.isEditMode ? 'Edit Task' : 'Create New Task';
   }
 
   /**
-   * Close the dialog
+   * Get submit button text based on mode
    */
-  onCancel(): void {
-    this.dialogRef.close(false);
+  getSubmitButtonText(): string {
+    return this.isEditMode ? 'Update Task' : 'Create Task';
   }
 
   /**
@@ -156,30 +179,13 @@ export class TaskFormComponent implements OnInit {
       if (control.errors['required']) {
         return `${fieldName} is required`;
       }
+      if (control.errors['minlength']) {
+        return `${fieldName} must be at least ${control.errors['minlength'].requiredLength} characters`;
+      }
       if (control.errors['maxlength']) {
         return `${fieldName} must not exceed ${control.errors['maxlength'].requiredLength} characters`;
       }
     }
     return null;
-  }
-
-  /**
-   * Get status display name
-   * @param status Task status
-   * @returns Display name
-   */
-  getStatusDisplayName(status: TaskStatus): string {
-    switch (status) {
-      case TaskStatus.PENDING:
-        return 'Pending';
-      case TaskStatus.IN_PROGRESS:
-        return 'In Progress';
-      case TaskStatus.COMPLETED:
-        return 'Completed';
-      case TaskStatus.CANCELLED:
-        return 'Cancelled';
-      default:
-        return status;
-    }
   }
 }

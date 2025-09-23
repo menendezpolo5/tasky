@@ -12,7 +12,7 @@ export interface User {
 /**
  * User registration model
  */
-export interface UserRegistration {
+export interface UserRegistrationDto {
   username: string;
   email: string;
   password: string;
@@ -21,7 +21,7 @@ export interface UserRegistration {
 /**
  * User login model
  */
-export interface UserLogin {
+export interface UserLoginDto {
   usernameOrEmail: string;
   password: string;
 }
@@ -29,7 +29,7 @@ export interface UserLogin {
 /**
  * JWT response model
  */
-export interface JwtResponse {
+export interface JwtResponseDto {
   token: string;
   type: string;
   id: number;

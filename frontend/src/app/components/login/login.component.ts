@@ -3,7 +3,7 @@ import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Router, ActivatedRoute } from '@angular/router';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { AuthService } from '../../services/auth.service';
-import { UserLogin } from '../../models/user.model';
+import { UserLoginDto } from '../../models/user.model';
 
 /**
  * Login component for user authentication
@@ -17,6 +17,7 @@ export class LoginComponent implements OnInit {
   loginForm: FormGroup;
   isLoading = false;
   returnUrl: string = '';
+  errorMessage: string = '';
 
   constructor(
     private formBuilder: FormBuilder,
@@ -26,8 +27,13 @@ export class LoginComponent implements OnInit {
     private snackBar: MatSnackBar
   ) {
     this.loginForm = this.formBuilder.group({
-      usernameOrEmail: ['', [Validators.required]],
+      usernameOrEmail: ['', [Validators.required, Validators.email]],
       password: ['', [Validators.required, Validators.minLength(6)]]
+    });
+
+    // Clear error message when form values change
+    this.loginForm.valueChanges.subscribe(() => {
+      this.errorMessage = '';
     });
   }
 
@@ -48,7 +54,7 @@ export class LoginComponent implements OnInit {
     if (this.loginForm.valid) {
       this.isLoading = true;
       
-      const loginData: UserLogin = {
+      const loginData: UserLoginDto = {
         usernameOrEmail: this.loginForm.value.usernameOrEmail,
         password: this.loginForm.value.password
       };
@@ -65,7 +71,8 @@ export class LoginComponent implements OnInit {
         },
         error: (error) => {
           this.isLoading = false;
-          this.snackBar.open(error.message || 'Login failed. Please try again.', 'Close', {
+          this.errorMessage = error.message || 'Invalid username/email or password';
+          this.snackBar.open(this.errorMessage, 'Close', {
             duration: 5000,
             horizontalPosition: 'end',
             verticalPosition: 'top'

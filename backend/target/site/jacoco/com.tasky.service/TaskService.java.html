@@ -1,0 +1,203 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>TaskService.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">tasky-manager</a> &gt; <a href="index.source.html" class="el_package">com.tasky.service</a> &gt; <span class="el_source">TaskService.java</span></div><h1>TaskService.java</h1><pre class="source lang-java linenums">package com.tasky.service;
+
+import com.tasky.dto.TaskDto;
+import com.tasky.entity.Task;
+import com.tasky.entity.User;
+import com.tasky.repository.TaskRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.stream.Collectors;
+
+/**
+ * Service class for task-related operations
+ */
+@Service
+@Transactional
+<span class="fc" id="L22">public class TaskService {</span>
+    
+<span class="fc" id="L24">    private static final Logger logger = LoggerFactory.getLogger(TaskService.class);</span>
+    
+    @Autowired
+    private TaskRepository taskRepository;
+    
+    @Autowired
+    private UserService userService;
+    
+    /**
+     * Create a new task
+     * @param taskDto the task data
+     * @param userId the ID of the user creating the task
+     * @return the created task as DTO
+     */
+    public TaskDto createTask(TaskDto taskDto, Long userId) {
+<span class="fc" id="L39">        logger.info(&quot;Creating new task for user ID: {}&quot;, userId);</span>
+        
+<span class="fc" id="L41">        User user = userService.findById(userId)</span>
+<span class="fc" id="L42">                .orElseThrow(() -&gt; new IllegalArgumentException(&quot;User not found with ID: &quot; + userId));</span>
+        
+<span class="fc" id="L44">        Task task = new Task();</span>
+<span class="fc" id="L45">        task.setTitle(taskDto.getTitle());</span>
+<span class="fc" id="L46">        task.setDescription(taskDto.getDescription());</span>
+<span class="pc bpc" id="L47" title="1 of 2 branches missed.">        task.setStatus(taskDto.getStatus() != null ? taskDto.getStatus() : Task.TaskStatus.PENDING);</span>
+<span class="fc" id="L48">        task.setAssignedUser(user);</span>
+        
+<span class="fc" id="L50">        Task savedTask = taskRepository.save(task);</span>
+<span class="fc" id="L51">        logger.info(&quot;Task created successfully with ID: {}&quot;, savedTask.getId());</span>
+        
+<span class="fc" id="L53">        return convertToDto(savedTask);</span>
+    }
+    
+    /**
+     * Get all tasks for a specific user
+     * @param userId the user ID
+     * @return list of tasks as DTOs
+     */
+    @Transactional(readOnly = true)
+    public List&lt;TaskDto&gt; getAllTasksByUserId(Long userId) {
+<span class="fc" id="L63">        logger.debug(&quot;Getting all tasks for user ID: {}&quot;, userId);</span>
+        
+<span class="fc" id="L65">        User user = userService.findById(userId)</span>
+<span class="fc" id="L66">                .orElseThrow(() -&gt; new IllegalArgumentException(&quot;User not found with ID: &quot; + userId));</span>
+        
+<span class="fc" id="L68">        List&lt;Task&gt; tasks = taskRepository.findByAssignedUserOrderByCreatedAtDesc(user);</span>
+<span class="fc" id="L69">        logger.debug(&quot;Found {} tasks for user ID: {}&quot;, tasks.size(), userId);</span>
+        
+<span class="fc" id="L71">        return tasks.stream()</span>
+<span class="fc" id="L72">                .map(this::convertToDto)</span>
+<span class="fc" id="L73">                .collect(Collectors.toList());</span>
+    }
+    
+    /**
+     * Get task by ID and user ID
+     * @param taskId the task ID
+     * @param userId the user ID
+     * @return the task as DTO
+     */
+    @Transactional(readOnly = true)
+    public TaskDto getTaskByIdAndUserId(Long taskId, Long userId) {
+<span class="fc" id="L84">        logger.debug(&quot;Getting task ID: {} for user ID: {}&quot;, taskId, userId);</span>
+        
+<span class="fc" id="L86">        Task task = taskRepository.findById(taskId)</span>
+<span class="fc" id="L87">                .orElseThrow(() -&gt; new IllegalArgumentException(&quot;Task not found with ID: &quot; + taskId));</span>
+        
+<span class="fc bfc" id="L89" title="All 2 branches covered.">        if (!task.getAssignedUser().getId().equals(userId)) {</span>
+<span class="fc" id="L90">            throw new IllegalArgumentException(&quot;Task does not belong to user with ID: &quot; + userId);</span>
+        }
+        
+<span class="fc" id="L93">        return convertToDto(task);</span>
+    }
+    
+    /**
+     * Update a task
+     * @param taskId the task ID
+     * @param taskDto the updated task data
+     * @param userId the user ID
+     * @return the updated task as DTO
+     */
+    public TaskDto updateTask(Long taskId, TaskDto taskDto, Long userId) {
+<span class="fc" id="L104">        logger.info(&quot;Updating task ID: {} for user ID: {}&quot;, taskId, userId);</span>
+        
+<span class="fc" id="L106">        Task task = taskRepository.findById(taskId)</span>
+<span class="pc" id="L107">                .orElseThrow(() -&gt; new IllegalArgumentException(&quot;Task not found with ID: &quot; + taskId));</span>
+        
+<span class="fc bfc" id="L109" title="All 2 branches covered.">        if (!task.getAssignedUser().getId().equals(userId)) {</span>
+<span class="fc" id="L110">            throw new IllegalArgumentException(&quot;Task does not belong to user with ID: &quot; + userId);</span>
+        }
+        
+<span class="fc" id="L113">        task.setTitle(taskDto.getTitle());</span>
+<span class="fc" id="L114">        task.setDescription(taskDto.getDescription());</span>
+<span class="fc" id="L115">        task.setStatus(taskDto.getStatus());</span>
+        
+<span class="fc" id="L117">        Task updatedTask = taskRepository.save(task);</span>
+<span class="fc" id="L118">        logger.info(&quot;Task updated successfully with ID: {}&quot;, updatedTask.getId());</span>
+        
+<span class="fc" id="L120">        return convertToDto(updatedTask);</span>
+    }
+    
+    /**
+     * Delete a task
+     * @param taskId the task ID
+     * @param userId the user ID
+     */
+    public void deleteTask(Long taskId, Long userId) {
+<span class="fc" id="L129">        logger.info(&quot;Deleting task ID: {} for user ID: {}&quot;, taskId, userId);</span>
+        
+<span class="fc" id="L131">        Task task = taskRepository.findById(taskId)</span>
+<span class="pc" id="L132">                .orElseThrow(() -&gt; new IllegalArgumentException(&quot;Task not found with ID: &quot; + taskId));</span>
+        
+<span class="fc bfc" id="L134" title="All 2 branches covered.">        if (!task.getAssignedUser().getId().equals(userId)) {</span>
+<span class="fc" id="L135">            throw new IllegalArgumentException(&quot;Task does not belong to user with ID: &quot; + userId);</span>
+        }
+        
+<span class="fc" id="L138">        taskRepository.delete(task);</span>
+<span class="fc" id="L139">        logger.info(&quot;Task deleted successfully with ID: {}&quot;, taskId);</span>
+<span class="fc" id="L140">    }</span>
+    
+    /**
+     * Get tasks by status for a specific user
+     * @param userId the user ID
+     * @param status the task status
+     * @return list of tasks as DTOs
+     */
+    @Transactional(readOnly = true)
+    public List&lt;TaskDto&gt; getTasksByStatus(Long userId, Task.TaskStatus status) {
+<span class="fc" id="L150">        logger.debug(&quot;Getting tasks with status: {} for user ID: {}&quot;, status, userId);</span>
+        
+<span class="fc" id="L152">        User user = userService.findById(userId)</span>
+<span class="pc" id="L153">                .orElseThrow(() -&gt; new IllegalArgumentException(&quot;User not found with ID: &quot; + userId));</span>
+        
+<span class="fc" id="L155">        List&lt;Task&gt; tasks = taskRepository.findByAssignedUserAndStatus(user, status);</span>
+<span class="fc" id="L156">        logger.debug(&quot;Found {} tasks with status: {} for user ID: {}&quot;, tasks.size(), status, userId);</span>
+        
+<span class="fc" id="L158">        return tasks.stream()</span>
+<span class="fc" id="L159">                .map(this::convertToDto)</span>
+<span class="fc" id="L160">                .collect(Collectors.toList());</span>
+    }
+    
+    /**
+     * Get task statistics for a user
+     * @param userId the user ID
+     * @return map of task counts by status
+     */
+    @Transactional(readOnly = true)
+    public java.util.Map&lt;Task.TaskStatus, Long&gt; getTaskStatistics(Long userId) {
+<span class="fc" id="L170">        logger.debug(&quot;Getting task statistics for user ID: {}&quot;, userId);</span>
+        
+<span class="fc" id="L172">        User user = userService.findById(userId)</span>
+<span class="pc" id="L173">                .orElseThrow(() -&gt; new IllegalArgumentException(&quot;User not found with ID: &quot; + userId));</span>
+        
+<span class="fc" id="L175">        java.util.Map&lt;Task.TaskStatus, Long&gt; statistics = new java.util.HashMap&lt;&gt;();</span>
+<span class="fc bfc" id="L176" title="All 2 branches covered.">        for (Task.TaskStatus status : Task.TaskStatus.values()) {</span>
+<span class="fc" id="L177">            long count = taskRepository.countByAssignedUserAndStatus(user, status);</span>
+<span class="fc" id="L178">            statistics.put(status, count);</span>
+        }
+        
+<span class="fc" id="L181">        logger.debug(&quot;Task statistics for user ID: {} - {}&quot;, userId, statistics);</span>
+<span class="fc" id="L182">        return statistics;</span>
+    }
+    
+    /**
+     * Convert Task entity to TaskDto
+     * @param task the task entity
+     * @return the task DTO
+     */
+    private TaskDto convertToDto(Task task) {
+<span class="fc" id="L191">        TaskDto dto = new TaskDto();</span>
+<span class="fc" id="L192">        dto.setId(task.getId());</span>
+<span class="fc" id="L193">        dto.setTitle(task.getTitle());</span>
+<span class="fc" id="L194">        dto.setDescription(task.getDescription());</span>
+<span class="fc" id="L195">        dto.setStatus(task.getStatus());</span>
+<span class="fc" id="L196">        dto.setCreatedAt(task.getCreatedAt());</span>
+<span class="fc" id="L197">        dto.setUpdatedAt(task.getUpdatedAt());</span>
+<span class="fc" id="L198">        dto.setAssignedUserId(task.getAssignedUser().getId());</span>
+<span class="fc" id="L199">        dto.setAssignedUsername(task.getAssignedUser().getUsername());</span>
+<span class="fc" id="L200">        return dto;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.8.202204050719</span></div></body></html>

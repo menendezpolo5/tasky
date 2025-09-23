@@ -1,0 +1,16 @@
+GROUP,PACKAGE,CLASS,INSTRUCTION_MISSED,INSTRUCTION_COVERED,BRANCH_MISSED,BRANCH_COVERED,LINE_MISSED,LINE_COVERED,COMPLEXITY_MISSED,COMPLEXITY_COVERED,METHOD_MISSED,METHOD_COVERED
+tasky-manager,com.tasky,TaskyManagerApplication,5,3,0,0,2,1,1,1,1,1
+tasky-manager,com.tasky.controller,TaskController,483,7,4,0,110,2,10,2,8,2
+tasky-manager,com.tasky.controller,AuthController,254,7,6,0,60,2,6,2,3,2
+tasky-manager,com.tasky.dto,UserRegistrationDto,18,24,0,0,8,10,2,7,2,7
+tasky-manager,com.tasky.dto,JwtResponseDto,72,0,0,0,29,0,13,0,13,0
+tasky-manager,com.tasky.dto,UserLoginDto,13,17,0,0,6,7,2,5,2,5
+tasky-manager,com.tasky.dto,TaskDto,50,47,0,0,19,21,6,13,6,13
+tasky-manager,com.tasky.entity,User,58,45,0,0,23,20,12,11,12,11
+tasky-manager,com.tasky.entity,Task,42,61,2,0,15,26,4,15,3,15
+tasky-manager,com.tasky.entity,Task.TaskStatus,3,56,0,0,1,8,1,2,1,2
+tasky-manager,com.tasky.service,JwtService,2,140,2,4,0,33,2,14,0,13
+tasky-manager,com.tasky.service,TaskService,29,374,1,9,0,73,5,17,4,13
+tasky-manager,com.tasky.service,UserService,0,160,0,4,0,34,0,15,0,13
+tasky-manager,com.tasky.security,JwtAuthenticationFilter,78,7,10,0,18,2,6,2,1,2
+tasky-manager,com.tasky.security,SecurityConfig,140,3,0,0,22,1,8,1,8,1

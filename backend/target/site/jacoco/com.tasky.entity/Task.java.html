@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>Task.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">tasky-manager</a> &gt; <a href="index.source.html" class="el_package">com.tasky.entity</a> &gt; <span class="el_source">Task.java</span></div><h1>Task.java</h1><pre class="source lang-java linenums">package com.tasky.entity;
+
+import jakarta.persistence.*;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+
+import java.time.LocalDateTime;
+
+/**
+ * Task entity representing a task in the system
+ */
+@Entity
+@Table(name = &quot;tasks&quot;)
+public class Task {
+    
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+    
+    @NotBlank(message = &quot;Title is required&quot;)
+    @Size(max = 200, message = &quot;Title must not exceed 200 characters&quot;)
+    @Column(nullable = false)
+    private String title;
+    
+    @Size(max = 1000, message = &quot;Description must not exceed 1000 characters&quot;)
+    @Column(columnDefinition = &quot;TEXT&quot;)
+    private String description;
+    
+    @NotNull(message = &quot;Status is required&quot;)
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private TaskStatus status;
+    
+    @Column(name = &quot;created_at&quot;)
+    private LocalDateTime createdAt;
+    
+    @Column(name = &quot;updated_at&quot;)
+    private LocalDateTime updatedAt;
+    
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = &quot;assigned_user_id&quot;, nullable = false)
+    private User assignedUser;
+    
+    // Default constructor
+<span class="fc" id="L46">    public Task() {</span>
+<span class="fc" id="L47">        this.createdAt = LocalDateTime.now();</span>
+<span class="fc" id="L48">        this.updatedAt = LocalDateTime.now();</span>
+<span class="fc" id="L49">        this.status = TaskStatus.PENDING;</span>
+<span class="fc" id="L50">    }</span>
+    
+    // Constructor with required fields
+    public Task(String title, String description, User assignedUser) {
+<span class="nc" id="L54">        this();</span>
+<span class="nc" id="L55">        this.title = title;</span>
+<span class="nc" id="L56">        this.description = description;</span>
+<span class="nc" id="L57">        this.assignedUser = assignedUser;</span>
+<span class="nc" id="L58">    }</span>
+    
+    // Getters and Setters
+    public Long getId() {
+<span class="fc" id="L62">        return id;</span>
+    }
+    
+    public void setId(Long id) {
+<span class="fc" id="L66">        this.id = id;</span>
+<span class="fc" id="L67">    }</span>
+    
+    public String getTitle() {
+<span class="fc" id="L70">        return title;</span>
+    }
+    
+    public void setTitle(String title) {
+<span class="fc" id="L74">        this.title = title;</span>
+<span class="fc" id="L75">    }</span>
+    
+    public String getDescription() {
+<span class="fc" id="L78">        return description;</span>
+    }
+    
+    public void setDescription(String description) {
+<span class="fc" id="L82">        this.description = description;</span>
+<span class="fc" id="L83">    }</span>
+    
+    public TaskStatus getStatus() {
+<span class="fc" id="L86">        return status;</span>
+    }
+    
+    public void setStatus(TaskStatus status) {
+<span class="fc" id="L90">        this.status = status;</span>
+<span class="fc" id="L91">    }</span>
+    
+    public LocalDateTime getCreatedAt() {
+<span class="fc" id="L94">        return createdAt;</span>
+    }
+    
+    public void setCreatedAt(LocalDateTime createdAt) {
+<span class="fc" id="L98">        this.createdAt = createdAt;</span>
+<span class="fc" id="L99">    }</span>
+    
+    public LocalDateTime getUpdatedAt() {
+<span class="fc" id="L102">        return updatedAt;</span>
+    }
+    
+    public void setUpdatedAt(LocalDateTime updatedAt) {
+<span class="fc" id="L106">        this.updatedAt = updatedAt;</span>
+<span class="fc" id="L107">    }</span>
+    
+    public User getAssignedUser() {
+<span class="fc" id="L110">        return assignedUser;</span>
+    }
+    
+    public void setAssignedUser(User assignedUser) {
+<span class="fc" id="L114">        this.assignedUser = assignedUser;</span>
+<span class="fc" id="L115">    }</span>
+    
+    @PreUpdate
+    public void preUpdate() {
+<span class="nc" id="L119">        this.updatedAt = LocalDateTime.now();</span>
+<span class="nc" id="L120">    }</span>
+    
+    @Override
+    public String toString() {
+<span class="nc" id="L124">        return &quot;Task{&quot; +</span>
+<span class="nc" id="L125">                &quot;id=&quot; + id +</span>
+<span class="nc" id="L126">                &quot;, title='&quot; + title + '\'' +</span>
+<span class="nc" id="L127">                &quot;, description='&quot; + description + '\'' +</span>
+<span class="nc" id="L128">                &quot;, status=&quot; + status +</span>
+<span class="nc" id="L129">                &quot;, createdAt=&quot; + createdAt +</span>
+<span class="nc" id="L130">                &quot;, updatedAt=&quot; + updatedAt +</span>
+<span class="nc bnc" id="L131" title="All 2 branches missed.">                &quot;, assignedUser=&quot; + (assignedUser != null ? assignedUser.getUsername() : &quot;null&quot;) +</span>
+                '}';
+    }
+    
+    /**
+     * Enum representing task status
+     */
+<span class="fc" id="L138">    public enum TaskStatus {</span>
+<span class="fc" id="L139">        PENDING(&quot;Pending&quot;),</span>
+<span class="fc" id="L140">        IN_PROGRESS(&quot;In Progress&quot;),</span>
+<span class="fc" id="L141">        COMPLETED(&quot;Completed&quot;),</span>
+<span class="fc" id="L142">        CANCELLED(&quot;Cancelled&quot;);</span>
+        
+        private final String displayName;
+        
+<span class="fc" id="L146">        TaskStatus(String displayName) {</span>
+<span class="fc" id="L147">            this.displayName = displayName;</span>
+<span class="fc" id="L148">        }</span>
+        
+        public String getDisplayName() {
+<span class="nc" id="L151">            return displayName;</span>
+        }
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.8.202204050719</span></div></body></html>

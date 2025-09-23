@@ -1,0 +1,251 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>TaskController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">tasky-manager</a> &gt; <a href="index.source.html" class="el_package">com.tasky.controller</a> &gt; <span class="el_source">TaskController.java</span></div><h1>TaskController.java</h1><pre class="source lang-java linenums">package com.tasky.controller;
+
+import com.tasky.dto.TaskDto;
+import com.tasky.entity.Task;
+import com.tasky.service.TaskService;
+import jakarta.validation.Valid;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * REST Controller for task operations
+ */
+@RestController
+@RequestMapping(&quot;/tasks&quot;)
+@CrossOrigin(origins = &quot;http://localhost:4200&quot;)
+<span class="fc" id="L26">public class TaskController {</span>
+    
+<span class="fc" id="L28">    private static final Logger logger = LoggerFactory.getLogger(TaskController.class);</span>
+    
+    @Autowired
+    private TaskService taskService;
+    
+    /**
+     * Get all tasks for the authenticated user
+     * @return ResponseEntity with list of tasks
+     */
+    @GetMapping
+    public ResponseEntity&lt;?&gt; getAllTasks() {
+        try {
+<span class="nc" id="L40">            Long userId = getCurrentUserId();</span>
+<span class="nc" id="L41">            logger.debug(&quot;Getting all tasks for user ID: {}&quot;, userId);</span>
+            
+<span class="nc" id="L43">            List&lt;TaskDto&gt; tasks = taskService.getAllTasksByUserId(userId);</span>
+            
+<span class="nc" id="L45">            Map&lt;String, Object&gt; response = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L46">            response.put(&quot;tasks&quot;, tasks);</span>
+<span class="nc" id="L47">            response.put(&quot;count&quot;, tasks.size());</span>
+            
+<span class="nc" id="L49">            logger.debug(&quot;Retrieved {} tasks for user ID: {}&quot;, tasks.size(), userId);</span>
+<span class="nc" id="L50">            return ResponseEntity.ok(response);</span>
+            
+<span class="nc" id="L52">        } catch (Exception e) {</span>
+<span class="nc" id="L53">            logger.error(&quot;Error getting tasks: {}&quot;, e.getMessage());</span>
+<span class="nc" id="L54">            Map&lt;String, String&gt; error = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L55">            error.put(&quot;error&quot;, &quot;Failed to retrieve tasks&quot;);</span>
+<span class="nc" id="L56">            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(error);</span>
+        }
+    }
+    
+    /**
+     * Get task by ID
+     * @param id the task ID
+     * @return ResponseEntity with task data
+     */
+    @GetMapping(&quot;/{id}&quot;)
+    public ResponseEntity&lt;?&gt; getTaskById(@PathVariable Long id) {
+        try {
+<span class="nc" id="L68">            Long userId = getCurrentUserId();</span>
+<span class="nc" id="L69">            logger.debug(&quot;Getting task ID: {} for user ID: {}&quot;, id, userId);</span>
+            
+<span class="nc" id="L71">            TaskDto task = taskService.getTaskByIdAndUserId(id, userId);</span>
+            
+<span class="nc" id="L73">            logger.debug(&quot;Retrieved task ID: {} for user ID: {}&quot;, id, userId);</span>
+<span class="nc" id="L74">            return ResponseEntity.ok(task);</span>
+            
+<span class="nc" id="L76">        } catch (IllegalArgumentException e) {</span>
+<span class="nc" id="L77">            logger.error(&quot;Error getting task: {}&quot;, e.getMessage());</span>
+<span class="nc" id="L78">            Map&lt;String, String&gt; error = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L79">            error.put(&quot;error&quot;, e.getMessage());</span>
+<span class="nc" id="L80">            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error);</span>
+<span class="nc" id="L81">        } catch (Exception e) {</span>
+<span class="nc" id="L82">            logger.error(&quot;Unexpected error getting task: {}&quot;, e.getMessage());</span>
+<span class="nc" id="L83">            Map&lt;String, String&gt; error = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L84">            error.put(&quot;error&quot;, &quot;Failed to retrieve task&quot;);</span>
+<span class="nc" id="L85">            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(error);</span>
+        }
+    }
+    
+    /**
+     * Create a new task
+     * @param taskDto the task data
+     * @return ResponseEntity with created task
+     */
+    @PostMapping
+    public ResponseEntity&lt;?&gt; createTask(@Valid @RequestBody TaskDto taskDto) {
+        try {
+<span class="nc" id="L97">            Long userId = getCurrentUserId();</span>
+<span class="nc" id="L98">            logger.info(&quot;Creating new task for user ID: {}&quot;, userId);</span>
+            
+<span class="nc" id="L100">            TaskDto createdTask = taskService.createTask(taskDto, userId);</span>
+            
+<span class="nc" id="L102">            logger.info(&quot;Task created successfully with ID: {} for user ID: {}&quot;, createdTask.getId(), userId);</span>
+<span class="nc" id="L103">            return ResponseEntity.status(HttpStatus.CREATED).body(createdTask);</span>
+            
+<span class="nc" id="L105">        } catch (IllegalArgumentException e) {</span>
+<span class="nc" id="L106">            logger.error(&quot;Error creating task: {}&quot;, e.getMessage());</span>
+<span class="nc" id="L107">            Map&lt;String, String&gt; error = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L108">            error.put(&quot;error&quot;, e.getMessage());</span>
+<span class="nc" id="L109">            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);</span>
+<span class="nc" id="L110">        } catch (Exception e) {</span>
+<span class="nc" id="L111">            logger.error(&quot;Unexpected error creating task: {}&quot;, e.getMessage());</span>
+<span class="nc" id="L112">            Map&lt;String, String&gt; error = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L113">            error.put(&quot;error&quot;, &quot;Failed to create task&quot;);</span>
+<span class="nc" id="L114">            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(error);</span>
+        }
+    }
+    
+    /**
+     * Update an existing task
+     * @param id the task ID
+     * @param taskDto the updated task data
+     * @return ResponseEntity with updated task
+     */
+    @PutMapping(&quot;/{id}&quot;)
+    public ResponseEntity&lt;?&gt; updateTask(@PathVariable Long id, @Valid @RequestBody TaskDto taskDto) {
+        try {
+<span class="nc" id="L127">            Long userId = getCurrentUserId();</span>
+<span class="nc" id="L128">            logger.info(&quot;Updating task ID: {} for user ID: {}&quot;, id, userId);</span>
+            
+<span class="nc" id="L130">            TaskDto updatedTask = taskService.updateTask(id, taskDto, userId);</span>
+            
+<span class="nc" id="L132">            logger.info(&quot;Task updated successfully with ID: {} for user ID: {}&quot;, id, userId);</span>
+<span class="nc" id="L133">            return ResponseEntity.ok(updatedTask);</span>
+            
+<span class="nc" id="L135">        } catch (IllegalArgumentException e) {</span>
+<span class="nc" id="L136">            logger.error(&quot;Error updating task: {}&quot;, e.getMessage());</span>
+<span class="nc" id="L137">            Map&lt;String, String&gt; error = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L138">            error.put(&quot;error&quot;, e.getMessage());</span>
+<span class="nc" id="L139">            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);</span>
+<span class="nc" id="L140">        } catch (Exception e) {</span>
+<span class="nc" id="L141">            logger.error(&quot;Unexpected error updating task: {}&quot;, e.getMessage());</span>
+<span class="nc" id="L142">            Map&lt;String, String&gt; error = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L143">            error.put(&quot;error&quot;, &quot;Failed to update task&quot;);</span>
+<span class="nc" id="L144">            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(error);</span>
+        }
+    }
+    
+    /**
+     * Delete a task
+     * @param id the task ID
+     * @return ResponseEntity with success message
+     */
+    @DeleteMapping(&quot;/{id}&quot;)
+    public ResponseEntity&lt;?&gt; deleteTask(@PathVariable Long id) {
+        try {
+<span class="nc" id="L156">            Long userId = getCurrentUserId();</span>
+<span class="nc" id="L157">            logger.info(&quot;Deleting task ID: {} for user ID: {}&quot;, id, userId);</span>
+            
+<span class="nc" id="L159">            taskService.deleteTask(id, userId);</span>
+            
+<span class="nc" id="L161">            Map&lt;String, String&gt; response = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L162">            response.put(&quot;message&quot;, &quot;Task deleted successfully&quot;);</span>
+            
+<span class="nc" id="L164">            logger.info(&quot;Task deleted successfully with ID: {} for user ID: {}&quot;, id, userId);</span>
+<span class="nc" id="L165">            return ResponseEntity.ok(response);</span>
+            
+<span class="nc" id="L167">        } catch (IllegalArgumentException e) {</span>
+<span class="nc" id="L168">            logger.error(&quot;Error deleting task: {}&quot;, e.getMessage());</span>
+<span class="nc" id="L169">            Map&lt;String, String&gt; error = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L170">            error.put(&quot;error&quot;, e.getMessage());</span>
+<span class="nc" id="L171">            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error);</span>
+<span class="nc" id="L172">        } catch (Exception e) {</span>
+<span class="nc" id="L173">            logger.error(&quot;Unexpected error deleting task: {}&quot;, e.getMessage());</span>
+<span class="nc" id="L174">            Map&lt;String, String&gt; error = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L175">            error.put(&quot;error&quot;, &quot;Failed to delete task&quot;);</span>
+<span class="nc" id="L176">            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(error);</span>
+        }
+    }
+    
+    /**
+     * Get tasks by status
+     * @param status the task status
+     * @return ResponseEntity with list of tasks
+     */
+    @GetMapping(&quot;/status/{status}&quot;)
+    public ResponseEntity&lt;?&gt; getTasksByStatus(@PathVariable String status) {
+        try {
+<span class="nc" id="L188">            Long userId = getCurrentUserId();</span>
+<span class="nc" id="L189">            logger.debug(&quot;Getting tasks with status: {} for user ID: {}&quot;, status, userId);</span>
+            
+<span class="nc" id="L191">            Task.TaskStatus taskStatus = Task.TaskStatus.valueOf(status.toUpperCase());</span>
+<span class="nc" id="L192">            List&lt;TaskDto&gt; tasks = taskService.getTasksByStatus(userId, taskStatus);</span>
+            
+<span class="nc" id="L194">            Map&lt;String, Object&gt; response = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L195">            response.put(&quot;tasks&quot;, tasks);</span>
+<span class="nc" id="L196">            response.put(&quot;count&quot;, tasks.size());</span>
+<span class="nc" id="L197">            response.put(&quot;status&quot;, status);</span>
+            
+<span class="nc" id="L199">            logger.debug(&quot;Retrieved {} tasks with status: {} for user ID: {}&quot;, tasks.size(), status, userId);</span>
+<span class="nc" id="L200">            return ResponseEntity.ok(response);</span>
+            
+<span class="nc" id="L202">        } catch (IllegalArgumentException e) {</span>
+<span class="nc" id="L203">            logger.error(&quot;Error getting tasks by status: {}&quot;, e.getMessage());</span>
+<span class="nc" id="L204">            Map&lt;String, String&gt; error = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L205">            error.put(&quot;error&quot;, &quot;Invalid status: &quot; + status);</span>
+<span class="nc" id="L206">            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);</span>
+<span class="nc" id="L207">        } catch (Exception e) {</span>
+<span class="nc" id="L208">            logger.error(&quot;Unexpected error getting tasks by status: {}&quot;, e.getMessage());</span>
+<span class="nc" id="L209">            Map&lt;String, String&gt; error = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L210">            error.put(&quot;error&quot;, &quot;Failed to retrieve tasks by status&quot;);</span>
+<span class="nc" id="L211">            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(error);</span>
+        }
+    }
+    
+    /**
+     * Get task statistics for the authenticated user
+     * @return ResponseEntity with task statistics
+     */
+    @GetMapping(&quot;/statistics&quot;)
+    public ResponseEntity&lt;?&gt; getTaskStatistics() {
+        try {
+<span class="nc" id="L222">            Long userId = getCurrentUserId();</span>
+<span class="nc" id="L223">            logger.debug(&quot;Getting task statistics for user ID: {}&quot;, userId);</span>
+            
+<span class="nc" id="L225">            Map&lt;Task.TaskStatus, Long&gt; statistics = taskService.getTaskStatistics(userId);</span>
+            
+<span class="nc" id="L227">            logger.debug(&quot;Retrieved task statistics for user ID: {}&quot;, userId);</span>
+<span class="nc" id="L228">            return ResponseEntity.ok(statistics);</span>
+            
+<span class="nc" id="L230">        } catch (Exception e) {</span>
+<span class="nc" id="L231">            logger.error(&quot;Error getting task statistics: {}&quot;, e.getMessage());</span>
+<span class="nc" id="L232">            Map&lt;String, String&gt; error = new HashMap&lt;&gt;();</span>
+<span class="nc" id="L233">            error.put(&quot;error&quot;, &quot;Failed to retrieve task statistics&quot;);</span>
+<span class="nc" id="L234">            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(error);</span>
+        }
+    }
+    
+    /**
+     * Get the current authenticated user's ID
+     * @return the user ID
+     */
+    private Long getCurrentUserId() {
+<span class="nc" id="L243">        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();</span>
+<span class="nc bnc" id="L244" title="All 4 branches missed.">        if (authentication != null &amp;&amp; authentication.getPrincipal() instanceof com.tasky.entity.User) {</span>
+<span class="nc" id="L245">            com.tasky.entity.User user = (com.tasky.entity.User) authentication.getPrincipal();</span>
+<span class="nc" id="L246">            return user.getId();</span>
+        }
+<span class="nc" id="L248">        throw new IllegalStateException(&quot;No authenticated user found&quot;);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.8.202204050719</span></div></body></html>
