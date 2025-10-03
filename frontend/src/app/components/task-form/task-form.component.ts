@@ -3,6 +3,7 @@ import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { Router, ActivatedRoute } from '@angular/router';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TaskService } from '../../services/task.service';
+import { AuthService } from '../../services/auth.service';
 import { Task, TaskStatus } from '../../models/task.model';
 
 /**
@@ -23,6 +24,7 @@ export class TaskFormComponent implements OnInit {
   constructor(
     private formBuilder: FormBuilder,
     private taskService: TaskService,
+    private authService: AuthService,
     private router: Router,
     private route: ActivatedRoute,
     private snackBar: MatSnackBar
@@ -82,11 +84,17 @@ export class TaskFormComponent implements OnInit {
     if (this.taskForm.valid) {
       this.isLoading = true;
       
+      const currentUser = this.authService.getCurrentUser();
+      if (!currentUser) {
+        this.snackBar.open('User not authenticated', 'Close', { duration: 3000 });
+        return;
+      }
+
       const taskData = {
         title: this.taskForm.value.title,
         description: this.taskForm.value.description,
         status: this.taskForm.value.status,
-        assignedUserId: 1 // TODO: Get from current user
+        assignedUserId: currentUser.id
       };
 
       if (this.isEditMode && this.taskId) {

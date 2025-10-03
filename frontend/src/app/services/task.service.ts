@@ -3,6 +3,8 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Observable, throwError } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { Task, TaskForm, TaskStatus, TaskStatistics } from '../models/task.model';
+import { ErrorHandlerService } from './error-handler.service';
+import { environment } from '../../environments/environment';
 
 /**
  * Task service for handling task-related operations
@@ -11,9 +13,12 @@ import { Task, TaskForm, TaskStatus, TaskStatistics } from '../models/task.model
   providedIn: 'root'
 })
 export class TaskService {
-  private readonly API_URL = 'http://localhost:8080/api';
+  private readonly API_URL = environment.apiUrl;
 
-  constructor(private http: HttpClient) {}
+  constructor(
+    private http: HttpClient,
+    private errorHandler: ErrorHandlerService
+  ) {}
 
   /**
    * Get all tasks for the current user
@@ -22,7 +27,7 @@ export class TaskService {
   getAllTasks(): Observable<any> {
     return this.http.get(`${this.API_URL}/tasks`)
       .pipe(
-        catchError(this.handleError)
+        catchError(this.errorHandler.handleError.bind(this.errorHandler))
       );
   }
 
@@ -34,7 +39,7 @@ export class TaskService {
   getTaskById(id: number): Observable<Task> {
     return this.http.get<Task>(`${this.API_URL}/tasks/${id}`)
       .pipe(
-        catchError(this.handleError)
+        catchError(this.errorHandler.handleError.bind(this.errorHandler))
       );
   }
 
@@ -46,7 +51,7 @@ export class TaskService {
   createTask(taskData: Partial<Task>): Observable<Task> {
     return this.http.post<Task>(`${this.API_URL}/tasks`, taskData)
       .pipe(
-        catchError(this.handleError)
+        catchError(this.errorHandler.handleError.bind(this.errorHandler))
       );
   }
 
@@ -59,7 +64,7 @@ export class TaskService {
   updateTask(id: number, taskData: Partial<Task>): Observable<Task> {
     return this.http.put<Task>(`${this.API_URL}/tasks/${id}`, taskData)
       .pipe(
-        catchError(this.handleError)
+        catchError(this.errorHandler.handleError.bind(this.errorHandler))
       );
   }
 
@@ -71,7 +76,7 @@ export class TaskService {
   deleteTask(id: number): Observable<any> {
     return this.http.delete(`${this.API_URL}/tasks/${id}`)
       .pipe(
-        catchError(this.handleError)
+        catchError(this.errorHandler.handleError.bind(this.errorHandler))
       );
   }
 
@@ -83,7 +88,7 @@ export class TaskService {
   getTasksByStatus(status: TaskStatus): Observable<any> {
     return this.http.get(`${this.API_URL}/tasks/status/${status}`)
       .pipe(
-        catchError(this.handleError)
+        catchError(this.errorHandler.handleError.bind(this.errorHandler))
       );
   }
 
@@ -94,36 +99,8 @@ export class TaskService {
   getTaskStatistics(): Observable<TaskStatistics> {
     return this.http.get<TaskStatistics>(`${this.API_URL}/tasks/statistics`)
       .pipe(
-        catchError(this.handleError)
+        catchError(this.errorHandler.handleError.bind(this.errorHandler))
       );
   }
 
-  /**
-   * Handle HTTP errors
-   * @param error HTTP error response
-   * @returns Observable error
-   */
-  private handleError(error: HttpErrorResponse): Observable<never> {
-    let errorMessage = 'An unexpected error occurred';
-    
-    if (error.error instanceof ErrorEvent) {
-      // Client-side error
-      errorMessage = error.error.message;
-    } else {
-      // Server-side error
-      if (error.error && error.error.error) {
-        errorMessage = error.error.error;
-      } else if (error.status === 401) {
-        errorMessage = 'Unauthorized. Please login again.';
-      } else if (error.status === 403) {
-        errorMessage = 'Access denied';
-      } else if (error.status === 404) {
-        errorMessage = 'Task not found';
-      } else if (error.status >= 500) {
-        errorMessage = 'Server error. Please try again later.';
-      }
-    }
-    
-    return throwError(() => new Error(errorMessage));
-  }
 }

@@ -4,6 +4,8 @@ import { BehaviorSubject, Observable, throwError } from 'rxjs';
 import { catchError, map, tap } from 'rxjs/operators';
 import { Router } from '@angular/router';
 import { User, UserRegistrationDto, UserLoginDto, JwtResponseDto } from '../models/user.model';
+import { ErrorHandlerService } from './error-handler.service';
+import { environment } from '../../environments/environment';
 
 /**
  * Authentication service for handling user authentication
@@ -12,13 +14,14 @@ import { User, UserRegistrationDto, UserLoginDto, JwtResponseDto } from '../mode
   providedIn: 'root'
 })
 export class AuthService {
-  private readonly API_URL = 'http://localhost:8080/api';
+  private readonly API_URL = environment.apiUrl;
   private currentUserSubject = new BehaviorSubject<User | null>(null);
   public currentUser$ = this.currentUserSubject.asObservable();
 
   constructor(
     private http: HttpClient,
-    private router: Router
+    private router: Router,
+    private errorHandler: ErrorHandlerService
   ) {
     // Check if user is already logged in
     this.checkStoredAuth();
@@ -32,7 +35,7 @@ export class AuthService {
   register(userData: UserRegistrationDto): Observable<any> {
     return this.http.post(`${this.API_URL}/auth/register`, userData)
       .pipe(
-        catchError(this.handleError)
+        catchError(this.errorHandler.handleAuthError.bind(this.errorHandler))
       );
   }
 
@@ -48,7 +51,7 @@ export class AuthService {
           this.storeAuthData(response);
           this.setCurrentUser(response);
         }),
-        catchError(this.handleError)
+        catchError(this.errorHandler.handleAuthError.bind(this.errorHandler))
       );
   }
 
@@ -114,7 +117,7 @@ export class AuthService {
             this.logout();
           }
         }),
-        catchError(this.handleError)
+        catchError(this.errorHandler.handleAuthError.bind(this.errorHandler))
       );
   }
 
@@ -126,7 +129,7 @@ export class AuthService {
   validateToken(token: string): Observable<any> {
     return this.http.post(`${this.API_URL}/auth/validate`, { token })
       .pipe(
-        catchError(this.handleError)
+        catchError(this.errorHandler.handleAuthError.bind(this.errorHandler))
       );
   }
 
@@ -224,32 +227,4 @@ export class AuthService {
     }
   }
 
-  /**
-   * Handle HTTP errors
-   * @param error HTTP error response
-   * @returns Observable error
-   */
-  private handleError(error: HttpErrorResponse): Observable<never> {
-    let errorMessage = 'An unexpected error occurred';
-    
-    if (error.error instanceof ErrorEvent) {
-      // Client-side error
-      errorMessage = error.error.message;
-    } else {
-      // Server-side error
-      if (error.error && error.error.error) {
-        errorMessage = error.error.error;
-      } else if (error.status === 401) {
-        errorMessage = 'Invalid credentials';
-      } else if (error.status === 403) {
-        errorMessage = 'Access denied';
-      } else if (error.status === 404) {
-        errorMessage = 'Resource not found';
-      } else if (error.status >= 500) {
-        errorMessage = 'Server error. Please try again later.';
-      }
-    }
-    
-    return throwError(() => new Error(errorMessage));
-  }
 }

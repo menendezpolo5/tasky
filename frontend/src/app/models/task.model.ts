@@ -19,6 +19,7 @@ export interface Task {
   createdAt: Date;
   updatedAt: Date;
   assignedUserId: number;
+  assignedUsername?: string;
 }
 
 /**

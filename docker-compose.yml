@@ -37,7 +37,7 @@ services:
       DB_NAME: ${DB_NAME:-tasky_db}
       DB_USERNAME: ${DB_USERNAME:-tasky_user}
       DB_PASSWORD: ${DB_PASSWORD:-tasky_password}
-      JWT_SECRET: ${JWT_SECRET:-mySecretKey123456789012345678901234567890}
+      JWT_SECRET: ${JWT_SECRET:-TaskyManagerJWTSecretKey2024!@#$%^&*()_+{}|:<>?[]\\;'\",./~`1234567890abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ}
     ports:
       - "8080:8080"
     depends_on:
@@ -57,10 +57,11 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile
+      args:
+        API_URL: ${API_URL:-http://localhost:8080/api}
+        FRONTEND_URL: ${FRONTEND_URL:-http://localhost:4200}
     container_name: tasky_frontend
     restart: unless-stopped
-    environment:
-      API_URL: http://localhost:8080/api
     ports:
       - "4200:80"
     depends_on:
