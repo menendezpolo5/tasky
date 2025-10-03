@@ -13,6 +13,10 @@ RUN npm ci --only=production
 # Copy source code
 COPY . .
 
+# Set environment variables for build
+ARG API_URL=http://localhost:8080/api
+ARG FRONTEND_URL=http://localhost:4200
+
 # Build the application
 RUN npm run build
 
